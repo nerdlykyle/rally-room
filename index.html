@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1229"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Rally Room · 3D volleyball</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./coach.css"><link rel="stylesheet" href="./colors.css"><link rel="stylesheet" href="./matchday.css"></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.1"><circle cx="20" cy="20" r="17.8"/><path d="M11 4.8Q7 14 20 21Q30 16 29 5M20 21Q18 31 5 30M5 11Q5 20 17 26M18 3Q16 9 25 16M13 36Q23 37 28 25Q33 21 37 19M35 12Q32 18 22 22"/></svg>Rally Room</div>
+<div class="versus">Our team <em>vs</em> Black</div><div class="clipctrl"><button id="prev" aria-label="Previous clip"><i data-i="prev"></i></button><button id="choose"><i data-i="grid"></i><b id="clipid">Clip 11</b><span> / 40</span><i data-i="down"></i></button><button id="next" aria-label="Next clip"><i data-i="next"></i></button></div>
+<div class="headTools"><button class="palette" id="colors" aria-label="Team colors and replay settings" title="Team colors and replay settings"><span>Team colors</span></button><button id="book"><i data-i="book"></i>Notebook <span id="numNotes"></span></button><button id="help" title="How to read the analysis"><i data-i="info"></i><span>Guide</span></button>
+</div></header>
+<main>
+<section id="workspace">
+<div class="bar">
+ <div class="only3d"><i data-i="cube"></i>3D replay</div>
+ <div class="cameras"><button id="lessons"><i data-i="lessons"></i>Lessons</button><button id="trail" title="Toggle flight trail" class="active"><i data-i="trail"></i>Trail</button><label class="select"><i data-i="camera"></i><select id="cam" aria-label="Camera"><option>Broadcast</option><option>Overhead</option><option>Courtside</option><option>Follow</option><option>Player view</option><option>Free orbit</option></select><i data-i="down"></i></label><button id="full" aria-label="Expand replay"><i data-i="expand"></i></button></div>
+</div>
+<div id="stage" class="model">
+ <div id="replay"><canvas id="canvas" aria-label="3D volleyball court. Drag with one finger to rotate, drag with two to pan, pinch to zoom. Tap a player to review."></canvas>
+ <div class="flag"><em></em><span id="camtitle">Broadcast</span><span class="divider"></span><span id="engine">3D estimate</span></div>
+ <svg id="overlay" aria-hidden="true"></svg><div id="spotLegend" hidden>Practice · <span class="aqua">◌ First cover</span> &nbsp; <span class="lime">◌ Support</span></div><div id="pin"></div><div class="zoom"><button id="in" aria-label="Zoom in"><i data-i="plus"></i></button><button id="out" aria-label="Zoom out"><i data-i="minus"></i></button><button id="reset" aria-label="Reset camera"><i data-i="reset"></i></button></div>
+ <div id="status"></div>
+ </div>
+</div>
+<div id="transport">
+<div class="track" id="track"><canvas id="heights" aria-label="Estimated height of the ball over time"></canvas><div id="ticks"></div><div id="cursor"></div><input type="range" min="0" max="10000" step="1" value="0" id="scrub" aria-label="Clip timeline"></div>
+<div class="deck">
+ <div class="buttons"><button id="restart" title="Play from start of rally" aria-label="Play from start of rally"><i data-i="reset"></i></button><button id="back" aria-label="Previous frame"><i data-i="back"></i></button><button id="play" title="Play or pause" aria-label="Play"><i data-i="play"></i></button><button id="forward" aria-label="Next frame"><i data-i="forward"></i></button><span id="clock">0:00.00</span><span id="dur"></span></div>
+ <div class="buttons rates"><button id="loop" title="Loop clip" aria-label="Loop clip"><i data-i="repeat"></i></button><div id="speed"><button data-rate=".25">¼×</button><button data-rate=".5">½×</button><button data-rate="1" class="active">1×</button></div></div>
+</div>
+</div>
+<div id="heads"><strong>Ball estimates</strong><div><small>Speed</small><b id="mph"></b></div><div><small>Height</small><b id="alt"></b></div><div><small>Direction</small><b id="dir"></b></div></div>
+</section>
+<aside>
+<div id="score"><span>Clip</span><strong id="scoreNum"></strong><b id="scoreName"></b></div>
+ <div class="reviewNav"><button id="teamTab">Team training</button><button id="playerTab">Players</button><button id="link" aria-label="Copy replay link" title="Copy replay link"><i data-i="link"></i></button></div>
+ <section id="training">
+ <div id="lesson"></div>
+ <div class="spread shapeRow"><h2>Team shape</h2><button id="check" class="accent">Compare frames</button></div>
+ <p class="micro">Estimated positions · Tap a dot to review a player</p>
+ <div id="minicourt"></div>
+ <div class="spread"><button id="paths">3D movement trails</button><button id="zones">Practice zones</button></div>
+ <p id="zoneKey" class="micro"></p>
+ <details class="base"><summary id="baseSummary">Recovery check</summary>
+ <p class="micro">Pause on the formation you want to return to and mark it as the base. Set the start during the scramble and the end at the next opposing touch. Compare frames to check the reset.</p>
+ <div class="controlPair"><button id="setBase">Mark base</button><button id="clearBase">Clear base</button></div></details>
+ </section>
+ <section id="analysis" hidden>
+ <div class="spread"><h2>Player review</h2><button id="follow"><i data-i="target"></i>Follow</button></div>
+ <label class="select people"><span id="kit"></span><select id="player" aria-label="Player to review"></select><i data-i="down"></i></label>
+ <div id="profile" class="micro"></div><div id="trackState"></div><div id="livePosition"></div><div id="playerbody"></div>
+ </section>
+ <section id="quickNotes"><div class="spread"><h2 id="noteHeading">Team notes</h2><button class="accent" id="addNote">+ Add note</button></div><div id="inlineNotes"></div></section>
+ <section class="rally"><div class="spread"><h2>Rally log</h2><span id="evidence"></span></div>
+ <div id="outcome"></div>
+ <div id="events"></div></section>
+</aside>
+</main>
+<section id="reels" aria-label="Serve receive examples"><h2>Serve<br>receive</h2><div id="examples"></div></section>
+<footer><div><span class="dot"></span>Our team <span class="dot away"></span>Black <span class="dot est"></span>Estimated event</div><button id="units">mph &amp; ft</button><span class="publicLabel">3D reconstruction · Estimates</span></footer>
+<dialog id="picker"><div class="spread"><h1>Match clips</h1><button class="close" aria-label="Close"><i data-i="close"></i></button></div><div id="filters"><button data-filter="all" class="active">All clips</button><button data-filter="feature">Featured plays</button><button data-filter="long">Long rallies</button><button data-filter="open">Open calls</button></div><div id="choices"></div></dialog>
+<dialog id="guide"><div class="spread"><h1>Replay guide</h1><button class="close" aria-label="Close"><i data-i="close"></i></button></div>
+<h3>Run a team session</h3><p>Open Lessons to see a suggested play alongside what the camera shows. When a second approach makes sense, the note explains when to use it. Follow your coach’s coverage rules. Lead-in stops at the key moment. Replay shows the play from there. Mark reviewed saves your place in this browser.</p>
+<p>Compare frames shows the estimated change between two moments. Choose your own by scrubbing and marking a start and end. For a recovery check, mark a base frame to compare both moments against a formation of your choice. Every new clip clears these marks. The dashed rings on selected 3D lessons are possible practice positions, separate from the reconstructed motion. Proximity alone cannot establish crowding, effort or a missed assignment. The recording does not reliably identify who called a ball.</p>
+<h3>Coach notebook</h3><p>Choose Team training or Players, pause anywhere and add a note. Notes stay in this browser. Notebook lets you filter, reopen the exact moment or print the selection. This page is public. Replay links include the selected moment and position. Your notebook stays in this browser and is excluded from those links.</p><h3>Watch the play</h3><p>Pick a clip or open Lessons for a guided review. Tap a log entry to pause at that moment. On the 3D court, drag with one finger to rotate, drag with two fingers to pan, and pinch to zoom. With a mouse, drag to rotate, hold Shift while dragging to pan, and scroll to zoom. Tap a player for a review. Reset camera returns to Broadcast. Follow moves behind the selected player. Player view puts the camera at eye level and tracks the ball.</p>
+<p>The curved arrow next to Play starts the rally just before the first event. Use the space bar to play or pause. Left and right step one frame. Switch between imperial and metric units below the player.</p>
+<h3>3D replay</h3><p>These 40 reconstructions use estimates from a single camera. The line above the controls shows estimated ball height. Vertical marks show modeled events. Choose a mark in the rally log to jump to it. The observation in each lesson describes the recorded play. The 3D view illustrates one possible reconstruction.</p>
+<h3>How to read the model</h3><p>The model uses an 18 × 9 m court and the supplied 2.24 m net height. Court lines and fixed gym features provide scale and camera alignment. Player detections sampled about six times a second are matched by kit and location, smoothed and blended with rotation estimates and contact positions. A nearby detection indicates a possible match within about a tenth of a second. When it is missing, the model fills in the player’s position. Movements, gaze, poses, shoes and body proportions are illustrative.</p>
+<p>Ball paths use image tracks, contact estimates, gravity near 9.8 m/s² and approximate air resistance. Height refers to the ball center. Speed and direction describe the modeled flight, including extrapolations through gaps. The trail shows recent flight. The live replay ends at the last modeled event. Dead-ball handling and warm-up bounces are outside the modeled rally.</p>
+<h3>Player and point calls</h3><p>Left and right are from each team’s perspective facing the net. LF, MF and RF are left, middle and right front. LB, MB and RB are the back row. The labels describe the closest six-position formation at the first event and stay with a track throughout that clip. These are estimates, especially in staggered formations and fragments. They cannot confirm the rotation sheet, playing role or identity across clips. The server may start anywhere along the baseline. The models use simplified clothing and position labels. Assignments are least certain behind the net, in crowds and on Black’s side.</p>
+<p>Amber marks uncertain events. All contact times are approximate. The outcome uses the visible finish, referee signals, reactions and sometimes the following server. Clips can skip points. No running score is inferred. A reach at the net is not enough to confirm a block or a spike. Tips are practice suggestions based on the play.</p>
+</dialog>
+<dialog id="library"><div class="spread"><h1>Practice library</h1><button class="close" aria-label="Close"><i data-i="close"></i></button></div>
+<p class="micro" id="progress"></p><div class="filters" id="themes"></div><div id="lessonList"></div></dialog>
+<dialog id="breakdown"><div class="spread"><h1>Compare frames</h1><button class="close" aria-label="Close"><i data-i="close"></i></button></div><div id="results"></div></dialog>
+<dialog id="notebook"><div class="spread"><h1>Coach notebook</h1><button class="close" aria-label="Close"><i data-i="close"></i></button></div>
+<p class="micro" id="storageInfo"></p>
+<form id="compose"><div class="spread"><strong id="moment"></strong><button id="cancelEdit" type="button">Cancel edit</button></div>
+<div class="formrow"><select id="noteTo" aria-label="Note for"></select><select id="noteKind" aria-label="Focus"></select></div>
+<textarea id="noteText" placeholder="What did you see? What should we try next?" required maxlength="600" aria-label="Coach note"></textarea>
+<div class="spread"><span id="saveState" class="micro" role="status"></span><button id="saveNote" class="primary">Save note</button></div></form>
+<div class="spread noteTools"><h2>Saved notes</h2><button id="printNotes">Print / PDF</button></div>
+<div class="formrow"><select id="noteFilter" aria-label="Filter notes"></select><select id="tagFilter" aria-label="Filter focus"></select></div>
+<div id="allNotes"></div></dialog>
+<dialog id="copyDialog"><div class="spread"><h2>Replay link</h2><button class="close" aria-label="Close"><i data-i="close"></i></button></div><p>Anyone can open this replay link. Notes stay in this browser.</p><textarea id="manualLink" aria-label="Replay URL" readonly></textarea></dialog>
+<div id="printView"></div>
+<div id="toast" role="status"></div><script type="module" src="./app.js"></script></body></html>
