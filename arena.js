@@ -75,7 +75,7 @@ function aim(camera,m,f,ui,focus,b,height){
 }
 
 function gym(buffer,camera){
- const W=new T.WebGLRenderer({canvas:buffer,antialias:true})
+ const W=new T.WebGLRenderer({canvas:buffer,antialias:true,preserveDrawingBuffer:true})
  const gl=W.getContext()
  let shaderFailed=false
  W.debug.onShaderError=()=>{shaderFailed=true}
@@ -203,7 +203,7 @@ function gym(buffer,camera){
  const guide=mesh(new T.RingGeometry(.175,.191,44),new T.MeshBasicMaterial({color:0xffed89,transparent:true,opacity:.9,depthTest:false}));guide.renderOrder=4;guide.material.opacity=.7
  let oldFrame=-1,oldMatch
 
- return (m,f,ui,b,ps,focus,w,h)=>{
+ return (m,f,ui,b,ps,focus,w,h,verify)=>{
   if(buffer.width!==w||buffer.height!==h)W.setSize(w,h,false)
   const {cam,sel}=ui
   for(let o of architecture){
@@ -234,15 +234,23 @@ function gym(buffer,camera){
   W.render(scene,camera)
 
   if(shaderFailed||gl.isContextLost())throw Error('3D renderer unavailable')
+  if(verify){
+   const sample=new Uint8Array(4)
+   gl.readPixels(w>>1,h>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample)
+   if(Math.max(sample[0],sample[1],sample[2])<=4)throw Error('Empty 3D frame')
+  }
  }
 }
-// Keep the last frame in a regular canvas. Reattaching the viewer, changing
-// tabs and pausing no longer depend on the WebGL swap chain retaining pixels.
+// Keep the touch surface stable. Present WebGL directly above the software
+// court so switching modes never copies a GPU frame into a reused 2D canvas.
 export function build(canvas,invalidate){
  const camera=new T.PerspectiveCamera(43,1,.035,140)
  const ctx=canvas.getContext('2d',{alpha:false})
  if(!ctx)throw Error('Canvas unavailable')
  const buffer=document.createElement('canvas')
+ buffer.setAttribute('aria-hidden','true')
+ buffer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden'
+ canvas.after(buffer)
  let renderGL,failed=false,lost=false,check=true,previous
  function refresh(){check=true;invalidate()}
  buffer.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;refresh()})
@@ -257,9 +265,6 @@ export function build(canvas,invalidate){
   if(!w||!h){ui.project=()=>[0,0,false];return []}
   const d=Math.min(devicePixelRatio,w<700?1.5:1.85,Math.sqrt(2800000/(w*h)))
   const width=Math.round(w*d),height=Math.round(h*d)
-  if(canvas.width!==width||canvas.height!==height){
-   canvas.width=width;canvas.height=height;check=true
-  }
   const b=flight(m,f),ps=Array.from({length:12},(_,j)=>pose(m,f,j))
   camera.aspect=w/h
   aim(camera,m,f,ui,ps[ui.sel],b,h)
@@ -271,18 +276,19 @@ export function build(canvas,invalidate){
   let lite=lost||failed||document.documentElement.dataset.lite==='true'
   if(!lite)try{
    renderGL??=gym(buffer,camera)
-   renderGL(m,f,ui,b,ps,ps[ui.sel],width,height)
-   ctx.drawImage(buffer,0,0)
-   if(check||previous!==m){
-    check=false;previous=m
-    const sample=ctx.getImageData(width>>1,height>>1,3,3).data
-    if(!sample.some((x,i)=>i%4!==3&&x>4))throw Error('Empty 3D frame')
-   }
+   renderGL(m,f,ui,b,ps,ps[ui.sel],width,height,check||previous!==m||ui.lite)
+   check=false;previous=m
   }catch(error){
    console.warn('Switching to lightweight 3D',error)
    lite=failed=true
   }
-  if(lite)paintCourt(ctx,camera,m,f,ui,b,ps)
+  if(lite){
+   if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;canvas.height=height
+   }
+   paintCourt(ctx,camera,m,f,ui,b,ps)
+  }
+  if(ui.lite!==lite)buffer.style.visibility=lite?'hidden':'visible'
   ui.lite=lite
   return ps.map(p=>[screen(p.head.clone().addScaledVector(up,ui.cam==='Follow'?.69:.79)),screen(p.root)])
  }

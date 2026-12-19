@@ -72,6 +72,7 @@ export function bindCourt(canvas,ui,{invalidate,orbit,select,minZoom=.63,maxZoom
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,end)
  function clear(){pointers.clear();start=null}
+ window.addEventListener('rally-settings',clear)
  window.addEventListener('blur',clear)
  document.addEventListener('visibilitychange',clear)
 }

@@ -1,4 +1,4 @@
-import {bindCourt,chooseCamera} from './gestures.js'
+import {bindCourt,chooseCamera} from './gestures.js?v=camera2'
 import {settings} from './colors.js'
 import {reads,sequence} from './reads.js'
 import {clips,special,actions,overrides,uncertain} from './notes.js'
@@ -6,7 +6,7 @@ import {initialize,flight,velocity,foot,rate,clamp} from './model.js'
 import {order,slots,codes,side,slot,label,kit,plays,lessons,lessonFor} from './training.js'
 import {board,compare,overlay,liveDetail} from './board.js'
 import {createNotebook} from './book.js'
-import {build} from './arena.js'
+import {build} from './arena.js?v=camera2'
 const $=id=>document.getElementById(id),all=q=>Array.from(document.querySelectorAll(q)),on=(id,fn)=>$(id).onclick=fn,show=(id,ok)=>$(id).style.display=ok?'':'none'
 const shapes={
  book:'M6 3h13q1 0 1 1v16H6a2 2 0 0 1-2-2V5q0-2 2-2M4 18q0-2 2-2h14M9 7h7M9 11h5',link:'M10 14l4-4m-6 1-2 2a4 4 0 0 0 6 6l2-2m2-4 2-2a4 4 0 0 0-6-6l-2 2',lessons:'M3 5h7v6H3zM14 5h7v6h-7zM3 15h18M3 19h12',
