@@ -152,11 +152,17 @@ function toggle(){
  playing=true
  syncPlay()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseReplay()})
+function suspendReplay(){
+ if(!m)return
+ pauseReplay()
+ savePosition()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendReplay()})
+window.addEventListener('pagehide',suspendReplay)
 on('restart',()=>{seek(Math.max(0,m.ev[0].f-30));toggle()})
 on('play',toggle);on('back',()=>seek(Math.round(f)-1));on('forward',()=>seek(Math.round(f)+1))
 on('loop',()=>{loop=!loop;$('loop').classList.toggle('active',loop)})
-all('[data-rate]').forEach(b=>b.onclick=()=>{speed=+b.dataset.rate;all('[data-rate]').forEach(el=>el.classList.toggle('active',el===b))})
+all('[data-rate]').forEach(b=>b.onclick=()=>{speed=+b.dataset.rate;dirty=true;all('[data-rate]').forEach(el=>el.classList.toggle('active',el===b))})
 $('scrub').oninput=()=>seek(+$('scrub').value/10000*m.d*rate)
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('workspace').classList.contains('expanded'))$('full').click()
@@ -238,11 +244,44 @@ function tick(now){
   }
   dirty=true
  }
- if(dirty){dirty=false;render()}
+ if(dirty){
+  dirty=false
+  if(!playing||now-lastSave>=1000)savePosition()
+  render()
+ }
+}
+const resumeKey='rally-room-public-position-v1'
+let lastSave=0,lastPosition=''
+function savePosition(){
+ // Keep only replay state. Avoid overwriting another tab with a stale pause.
+ const state=JSON.stringify({clip:m.i,frame:f,player:tab==='player'?ui.sel:null,
+  lesson:lesson?.id,speed,review:theme===series&&!!reads[m.i]})
+ if(state===lastPosition)return
+ lastSave=performance.now()
+ lastPosition=state
+ try{localStorage.setItem(resumeKey,state)}catch{}
+}
+function resumePosition(params){
+ // Shared links take priority over this browser's previous session.
+ if(['clip','frame','player','team','touch','lesson','review'].some(k=>params.has(k)))return
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(resumeKey))}catch{}
+ if(!Number.isInteger(saved?.clip)||saved.clip<1||saved.clip>matches.length||
+    !Number.isFinite(saved.frame)||saved.frame<0||saved.frame>matches[saved.clip-1].d*rate)return
+ params.set('clip',saved.clip)
+ params.set('frame',saved.frame)
+ if(Number.isInteger(saved.player)&&saved.player>=0&&saved.player<12)params.set('player',saved.player)
+ if(Number.isInteger(saved.lesson)&&lessons[saved.lesson]?.clip===saved.clip)params.set('lesson',saved.lesson)
+ if(saved.review===true)params.set('review','1')
+ if(!params.has('speed')&&[1,.5,.25].includes(saved.speed))params.set('speed',saved.speed)
 }
 new ResizeObserver(()=>dirty=true).observe($('stage'))
 try{draw=build(cv,()=>dirty=true)}catch(e){console.error(e);toast('3D could not start. Reload the page to try again.')}
-matches=await (await fetch('./match.json')).json();matches.forEach((m,i)=>initialize(m,i+1));const params=new URLSearchParams(location.search),start=+params.get('clip')
+matches=await (await fetch('./match.json')).json()
+matches.forEach((m,i)=>initialize(m,i+1))
+const params=new URLSearchParams(location.search)
+resumePosition(params)
+const start=+params.get('clip')
 let baseFrame=null,tab=params.has('player')||params.has('touch')?'player':'team',lesson,range,stopAt=null,paths=true,zones=true,theme='All'
 let done=new Set()
 try{done=new Set(JSON.parse(localStorage.getItem('rally-room-public-reviews')||'[]'))}catch{}
@@ -422,8 +461,8 @@ all('[data-reel]').forEach(btn=>btn.onclick=()=>{
  panel('team')
  if(innerWidth<=900)$('workspace').scrollIntoView({block:'start'})
 })
-const initial=Number.isInteger(start)&&start>=1&&start<=40?start:11
-const picked=lessons[+params.get('lesson')]
+const initial=Number.isInteger(start)&&start>=1&&start<=matches.length?start:1
+const picked=params.has('lesson')?lessons[+params.get('lesson')]:null
 load(initial,params.has('touch')&&highlights.includes(initial),false,picked?.clip===initial?picked:lessonFor(initial))
 if(params.has('review')&&reads[initial]&&tab==='team'){
  theme=series;drawLesson()
@@ -434,5 +473,6 @@ panel(tab,false)
 const who=+params.get('player')
 if(params.has('player')&&Number.isInteger(who)&&who>=0&&who<12)review(who)
 if(params.has('frame')&&Number.isFinite(+params.get('frame')))seek(+params.get('frame'))
+else if(!params.has('clip')&&!picked)seek(0)
 
 tick()
