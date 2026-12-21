@@ -476,3 +476,7 @@ if(params.has('frame')&&Number.isFinite(+params.get('frame')))seek(+params.get('
 else if(!params.has('clip')&&!picked)seek(0)
 
 tick()
+on('design',()=>{
+ pauseReplay()
+ location.href='./studio.html#rally/'+m.i+'/'+Math.round(f)
+})
