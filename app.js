@@ -462,6 +462,11 @@ all('[data-reel]').forEach(btn=>btn.onclick=()=>{
  if(innerWidth<=900)$('workspace').scrollIntoView({block:'start'})
 })
 const initial=Number.isInteger(start)&&start>=1&&start<=matches.length?start:1
+if(params.get('from')==='practice'){
+ const back=$('practiceBack')
+ back.href='./studio.html#training'+(params.get('section')==='plan'?'':'/'+initial)
+ back.hidden=false
+}
 const picked=params.has('lesson')?lessons[+params.get('lesson')]:null
 load(initial,params.has('touch')&&highlights.includes(initial),false,picked?.clip===initial?picked:lessonFor(initial))
 if(params.has('review')&&reads[initial]&&tab==='team'){

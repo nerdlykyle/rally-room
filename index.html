@@ -6,6 +6,9 @@
 @media(max-width:1160px){.versus{display:none}.headTools .palette span{display:none}}
 @media(max-width:740px){#studio{font-size:12px;padding:9px 6px}.headTools{gap:3px}.headTools #book{font-size:0;gap:0}.headTools #book i{width:18px}.headTools button.palette{padding:6px}.headTools #help{padding:6px}}
 @media(max-width:395px){body>header .brand{font-size:1.02rem;gap:4px}body>header .brand svg{width:21px}.headTools .palette:before{width:17px}.headTools #book,.headTools #help{padding:3px}}
+#practiceBack[hidden]{display:none}
+#practiceBack{color:var(--team-onmain);background:var(--team-main);font-weight:750;padding:9px 11px;border-radius:4px;text-decoration:none;font-size:14px}
+#practiceBack:not([hidden])+.only3d{display:none}
 </style></head>
 <body>
 <header>
@@ -15,7 +18,7 @@
 </div></header>
 <main>
 <section id="workspace">
-<div class="bar">
+<div class="bar"><a id="practiceBack" hidden>‹ Back to Practice Plan</a>
  <div class="only3d"><i data-i="cube"></i>3D replay</div>
  <div class="cameras"><button id="lessons"><i data-i="lessons"></i>Lessons</button><button id="trail" title="Toggle flight trail" class="active"><i data-i="trail"></i>Trail</button><label class="select"><i data-i="camera"></i><select id="cam" aria-label="Camera"><option>Broadcast</option><option>Overhead</option><option>Courtside</option><option>Follow</option><option>Player view</option><option>Free orbit</option></select><i data-i="down"></i></label><button id="full" aria-label="Expand replay"><i data-i="expand"></i></button></div>
 </div>
@@ -88,4 +91,4 @@
 <div id="allNotes"></div></dialog>
 <dialog id="copyDialog"><div class="spread"><h2>Replay link</h2><button class="close" aria-label="Close"><i data-i="close"></i></button></div><p>Anyone can open this replay link. Notes stay in this browser.</p><textarea id="manualLink" aria-label="Replay URL" readonly></textarea></dialog>
 <div id="printView"></div>
-<div id="toast" role="status"></div><script type="module" src="./app.js?v=studio1"></script></body></html>
+<div id="toast" role="status"></div><script type="module" src="./app.js?v=review2"></script></body></html>

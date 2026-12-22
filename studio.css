@@ -57,3 +57,14 @@ video{display:block;width:100%;max-height:60vh;background:#050a19}input[type=fil
 #roll .number{color:var(--aqua)}
 #roll .poster{margin:12px 0}
 #roll .row{margin:10px 0}
+
+.practice section+section{margin-top:18px;border-top:1px solid var(--border);padding-top:12px}
+#clipList,.practice{scroll-margin-top:16px}
+.practice.returned{border-color:var(--aqua)}
+.take b{font-weight:850}
+.take p{margin:4px 0 16px;line-height:1.4}
+#explain{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:12px 16px 0;font-size:14px;border-top:1px solid var(--border)}
+#explain b{color:var(--aqua)}
+@media(max-width:650px){#explain{grid-template-columns:1fr;gap:0}nav{gap:2px}nav a{padding-inline:1px}}
+@media(max-width:365px){nav a{font-size:11px}}
+@media print{#clipList,#clipList+.grid{display:none}}

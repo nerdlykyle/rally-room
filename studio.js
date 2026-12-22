@@ -11,7 +11,7 @@ const btn=(id,title,css='')=>`<button type="button" class="${css}" data-action="
 const title=(what,sub,buttons='')=>`<div class="line"><div><div class="kicker">${esc(sub)}</div><h1>${esc(what)}</h1></div><div class="row">${buttons}</div></div>`
 const row=(n,h,info,tools='')=>`<div class="item"><span class="number">${esc(n)}</span><div class="grow"><b>${esc(h)}</b><small>${esc(info)}</small></div><div class="row">${tools}</div></div>`
 const poster=(xy,o)=>`<div class="poster"><svg viewBox="-11 -6.3 22 12.6">${diagram(xy,o)}</svg></div>`
-const uid=()=>crypto.randomUUID(),num=n=>String(n).padStart(2,'0'),types=['Serve receive','Attack coverage','Free ball','Blank court']
+const uid=()=>crypto.randomUUID(),num=n=>String(n).padStart(2,'0'),types=['Serve receive','Attack coverage','Free ball','Blank court','Right-side coverage','Right seam receive','Free ball to left back']
 const input=(name,label,value='',attrs='')=>`<label>${label}<input name="${name}" maxlength="${name==='name'&&label==='Filename'?180:90}" value="${esc(value)}" ${attrs}></label>`
 const opts=(v,sel)=>v.map((s,j)=>`<option value="${j}" ${j===sel?'selected':''}>${esc(s)}</option>`).join('')
 const date=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
@@ -91,12 +91,50 @@ function playTile(p,url,tag,extra=''){
  const s=p.steps.at(-1)
  return `<article class="panel tile">${poster(s.xy,{prev:p.steps[0].xy,ball:ballAt(s),ink:s.ink})}<div class="pad tile grow"><div class="kicker">${esc(tag)} · ${p.steps.length} steps</div><h2>${esc(p.title)}</h2><div class="row">${link(url,'Open play','primary')}${extra}</div></div></article>`
 }
+const createPlay=()=>link('#new/3','+ Create custom play','primary')
+function getTemplate(i){
+ if(i<4)return template(types[i])
+ const p=template(types[[1,0,2][i-4]])
+ p.title=types[i]
+ if(i===6){
+  const receive=p.steps[1]
+  receive.xy[3]=[5.5,2.6];receive.xy[4]=[6.7,1.35];receive.p=3
+  receive.cue='Left back calls early. Middle back shifts behind to cover a deflection.'
+ }else{
+  const mirror=[2,1,0,5,4,3,8,7,6,11,10,9]
+  for(const step of p.steps){
+   step.xy=mirror.map(j=>[step.xy[j][0],-step.xy[j][1]])
+   if(step.p>=0)step.p=mirror[step.p]
+   step.cue=step.cue.replace('Left back','Right back')
+  }
+ }
+ return p
+}
+const templates=(all=false)=>types.map((s,i)=>i===3||(!all&&i>2)?'':playTile(getTemplate(i),'#new/'+i,'Template')).join('')
+const read11='<div class="take"><b>What happened</b><p>The serve appeared to pass just above left front and dropped between two deeper receivers. The camera can’t confirm who called it or whether anyone’s view was blocked.</p></div><div class="take"><b>Solution</b><p>One option is for left front to call “Deep!” and step diagonally toward the net. Left back calls “Mine!” and moves across to pass. Right back covers behind.</p></div>'
+function reviewLink(n,l,from='clip'){
+ const params=new URLSearchParams({clip:n,frame:l?.a??0,from:'practice',section:from})
+ if(l)params.set('lesson',l.id)
+ return './?'+params
+}
+function practiceCard(n){
+ const moments=lessons.filter(l=>l.clip===n)
+ const partial=!moments.length
+ return `<article id="practice-${n}" class="panel tile pad practice"><span class="kicker">Clip ${num(n)} · ${partial?'Partial clip':esc(drill(moments[0]).category)}</span>${partial?
+ `<h3>${esc(clips[n-1][1].split(' · ').at(-1))}</h3><p>${esc(clips[n-1][2])}</p><div class="row">${link(reviewLink(n),'Review')}</div>`:
+ moments.map((l,j)=>`<section class="tile grow"><h3>${esc(l.title)}</h3><p>${esc(drill(l).drill)}</p><div class="row">${link(reviewLink(n,l),'Review')+btn('drill/'+l.id,'+ Practice','primary')}</div></section>`).join('')}</article>`
+}
 function home(){
- const s=sample.steps[2]
- page.innerHTML=title('Coaching studio',state.team,btn('new','+ New match','primary')+link('#plays','Design a play'))+
- `<div class="panel featured"><div class="pad"><div class="kicker">Clip 11 &nbsp; / &nbsp; Coaching example</div><h2>Clear the<br>passing lane</h2><p>Follow left front as she creates space for the deep pass. Compare the reconstructed rally with one way to cover the seam.</p><div class="row">${link('#example','Compare plays','white')}${link('./?clip=11&frame=42','Watch rally ↗')}</div></div>${poster(s.xy,{prev:sample.steps[0].xy,sel:0,ball:s.ball,ink:[[[4,1.5],[3,2.3]],[[6.6,3.7],[6.15,2.75]]]})}</div>
+ let saved
+ try{saved=JSON.parse(localStorage.getItem('rally-room-public-position-v1'))}catch{}
+ const n=Number.isInteger(saved?.clip)&&matchData[saved.clip-1]?saved.clip:1
+ const m=matchData[n-1],f=Number.isFinite(saved?.frame)&&saved.frame>=0&&saved.frame<=m.d*rate?saved.frame:0
+ const view=at(m,f)
+ page.innerHTML=title('Review game','Coaching studio',btn('new','+ New match','primary'))+
+ `<div class="panel featured"><div class="pad"><div class="kicker">3D replay · 40 clips</div><h2>Our team<br>vs Black</h2><p>Clip ${num(n)} · ${esc(clips[n-1][1])}</p><div class="row">${link('./',f||n>1?'Resume game':'Start review','white')}${link('#black','Choose a clip')}</div></div>${poster(view.xy,{ball:f>=m.ev[0].f&&f<=m.ev.at(-1).f?view.ball:null})}</div>
  <div class="line"><h2>Match library</h2>${link('#matches','View all →')}</div><div class="grid">${state.games.slice(0,2).map(gameTile).join('')}${builtIn()}</div>
- <div class="line"><h2>Playbook</h2>${link('#training','Practice plan →')}</div><div class="grid">${[...state.plays.slice(0,2).map(p=>playTile(p,'#edit/'+p.id,'Saved')), ...types.map((s,i)=>playTile(template(s),'#new/'+i,'Template'))].slice(0,3).join('')}</div>
+ <div class="line"><h2>Playbook</h2><div class="row">${link('#plays','See more plays →')+createPlay()}</div></div><div class="grid">${templates()}</div>
+ <div class="line"><h2>Practice Plan</h2>${link('#training/clips','View all 40 clips →')}</div><div class="grid">${[1,2,3].map(practiceCard).join('')}</div>
  <p class="sub">Studio saves on this browser. Keep your original clips and export a data backup before switching devices or clearing site data.</p>`
 }
 function builtIn(){
@@ -120,9 +158,12 @@ function matches(){
  $('search').oninput=e=>{search=e.target.value;find()};$('season').onchange=e=>{filter=e.target.value;find()};find()
 }
 function playbook(){
- page.innerHTML=title('Playbook','Positioning & movement',link('#new/3','+ Blank court','primary'))+
- (state.plays.length?`<h2>Saved plays</h2><div class="grid">${state.plays.map(p=>playTile(p,'#edit/'+p.id,'Saved',btn('practice/'+p.id,'+ Practice')+btn('deletePlay/'+p.id,'Delete'))).join('')}</div>`:'')+
- `<div class="line"><h2>Start from a template</h2></div><div class="grid">${playTile(sample,'#example','Clip 11')+types.map((s,i)=>playTile(template(s),'#new/'+i,'Template')).join('')}</div><p>Open any rally in the match library to create a coaching version from its positions.</p>`
+ const s=sample.steps[2]
+ page.innerHTML=title('Playbook','Positioning & movement',createPlay())+
+ `<h2>Templates</h2><div class="grid">${templates(true)}</div>
+ <div class="line"><h2>Game example</h2></div>
+ <div class="panel featured"><div class="pad"><div class="kicker">Clip 11 · Our team vs Black</div><h2>Clear the passing lane</h2>${read11}<div class="row">${link('#example','Compare plays','white')+link('./?clip=11&frame=42','Watch rally ↗')}</div></div>${poster(s.xy,{prev:sample.steps[0].xy,sel:0,ball:s.ball,ink:[[[4,1.5],[3,2.3]],[[6.6,3.7],[6.15,2.75]]]})}</div>`+
+ (state.plays.length?`<div class="line"><h2>Saved plays</h2></div><div class="grid">${state.plays.map(p=>playTile(p,'#edit/'+p.id,'Saved',btn('practice/'+p.id,'+ Practice')+btn('deletePlay/'+p.id,'Delete'))).join('')}</div>`:'')
 }
 function black(){
  const heat=matchData.flatMap(m=>{const e=m.ev.at(-1);return e.q[1]<.2&&Math.abs(e.q[0])<9&&Math.abs(e.q[2])<4.5?[[e.q[0],e.q[2]]]:[]})
@@ -224,12 +265,13 @@ function team(){
  <div id="roll" class="panel pad"></div><div class="line"><h2>Match trends</h2></div><div class="list">${state.games.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(g=>row(g.clips.length,g.date+' · '+g.opponent,score(g),link('#game/'+g.id,'Match'))).join('')||'<p>Add a match and record outcomes to compare results.</p>'}</div>`
 }
 function training(){
- page.innerHTML=title('Practice plan',state.plan.reduce((s,r)=>s+r.minutes,0)+' min · '+state.plan.filter(r=>r.done).length+' completed',btn('custom','+ Activity','primary')+btn('print','Print plan'))+
+ page.innerHTML=title('Practice plan',state.plan.reduce((s,r)=>s+r.minutes,0)+' min · '+state.plan.filter(r=>r.done).length+' completed',link('#training/clips','All clips ↓')+btn('custom','+ Activity','primary')+btn('print','Print plan'))+
  `<div class="list">${state.plan.map((r,i)=>{
  const lesson=lessons[r.lesson],p=playById(r.play)
- return row(r.minutes+'m',r.title,r.cue,btn('done/'+i,r.done?'✓ Done':'Mark done',r.done?'primary':'')+(p?link('#edit/'+p.id,'Open play'):lesson?link('./?clip='+lesson.clip+'&frame='+lesson.a,'Clip '+lesson.clip):'')+btn('up/'+i,'Move up')+btn('drop/'+i,'Remove'))
+ return row(r.minutes+'m',r.title,r.cue,btn('done/'+i,r.done?'✓ Done':'Mark done',r.done?'primary':'')+(p?link('#edit/'+p.id,'Open play'):lesson?link(reviewLink(lesson.clip,lesson,'plan'),'Clip '+lesson.clip):'')+btn('up/'+i,'Move up')+btn('drop/'+i,'Remove'))
  }).join('')||'<p>Pick a drill below or add a saved play from the Playbook.</p>'}</div>
- <div class="line"><h2>Drills from the match</h2></div><div class="grid">${lessons.map(l=>`<article class="panel tile pad"><span class="kicker">Clip ${num(l.clip)} · ${esc(drill(l).category)}</span><h3>${esc(l.title)}</h3><p>${esc(drill(l).drill)}</p><div class="row">${link('./?clip='+l.clip+'&frame='+l.a,'Review')+btn('drill/'+l.id,'+ Practice','primary')}</div></article>`).join('')}</div>`
+ <div class="line" id="clipList"><h2>Practice Plan · All ${clips.length} clips</h2>${link('#training','↑ My plan')}</div><div class="grid">${clips.map((_,j)=>practiceCard(j+1)).join('')}</div>`
+
 }
 function addDrill(l,p){
  modal('Practice activity',input('title','Activity',l?.title||p?.title,'required')+input('minutes','Minutes',10,'type="number" min="1" max="180" required')+`<label>Coaching cue<textarea name="cue" rows="4" maxlength="1000">${esc(l?drill(l).drill:p?.steps.find(s=>s.cue)?.cue)}</textarea></label>`,'Add to practice',async a=>{
@@ -394,7 +436,7 @@ function render(){
    }else if(tab==='example'){p=sample;start=2}
    else if(tab==='share')p=unpack(id)
    else if(tab==='edit')p=playById(id)
-   else if(tab==='new'&&index(+id,types.length))p=template(types[+id])
+   else if(tab==='new'&&index(+id,types.length))p=getTemplate(+id)
    else if(tab==='rally'&&index(+id-1,40)){
     p=rallyPlay(matchData[+id-1],+id,+f);start=stepAt(p,Math.max(0,+f||0)/rate)
    }
@@ -405,12 +447,19 @@ function render(){
      original=structuredClone(sourceClip.track);initialize(original,0);original.roleOrder=Array.from({length:12},(_,i)=>i)
     }
    }
+   $('explain').hidden=tab!=='example'
+   $('explain').innerHTML=tab==='example'?read11:''
+   $('boardLabel').textContent=original||p.source?'Solution':'Play design'
    studio.open(p,original||matchData[p.source-1],start,tab==='share'||tab==='tracked')
   }else if(tab==='matches')matches()
   else if(tab==='game')gamePage(game(id))
   else if(tab==='clip')clipPage(game(id),game(id).clips.find(c=>c.id===f)).catch(err=>notify(err.message))
   else if(tab==='plays')playbook()
-  else if(tab==='training')training()
+  else if(tab==='training'){
+   training()
+   const target=id==='clips'?$('clipList'):index(+id-1,clips.length)?$('practice-'+id):null
+   if(target){target.classList.add('returned');target.scrollIntoView({block:'start'})}
+  }
   else if(tab==='black')black()
   else if(tab==='team'){team();rotateBoard()}
   else home()
@@ -420,7 +469,9 @@ function unsaved(){return !$('editor').hidden&&studio.changed}
 window.addEventListener('beforeunload',e=>{if(unsaved()){e.preventDefault();e.returnValue=true}})
 window.addEventListener('hashchange',()=>{
  if(unsaved()&&!confirm('Leave without saving your play changes?')){history.replaceState(null,'',route||'#home');return}
- route=location.hash;render();window.scrollTo(0,0)
+ route=location.hash;window.scrollTo(0,0);render()
 })
 try{db=await openDB();state=await read('data','studio')||state}catch{notify('Browser storage disabled. Saving is unavailable.')}
 route=location.hash;render()
+
+window.addEventListener('pageshow',e=>{if(e.persisted&&active==='home')home()})
